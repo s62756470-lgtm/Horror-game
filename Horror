@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE LAST LIGHT — Horror Game</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{--blood:#b51f2b;--dim:#9ba0a5;--panel:rgba(5,8,10,.88)}
+*{box-sizing:border-box}
+body{margin:0;background:#030506;color:#e7e7e7;font-family:Georgia,serif;overflow:hidden}
+#game{position:relative;width:100vw;height:100dvh;min-height:520px;background:#080b0d;overflow:hidden;isolation:isolate}
+#scene{position:absolute;inset:0;background:
+ radial-gradient(ellipse at 50% 48%,rgba(55,63,64,.35),transparent 38%),
+ linear-gradient(90deg,#080b0d 0 12%,#171b1c 12% 13%,#090c0e 13% 87%,#171b1c 87% 88%,#080b0d 88%),
+ repeating-linear-gradient(0deg,transparent 0 74px,rgba(255,255,255,.025) 75px 77px);
+ transition:filter .2s}
+#scene:before{content:"";position:absolute;inset:0;background:
+ linear-gradient(90deg,transparent 0 19%,rgba(0,0,0,.8) 19.3% 20%,transparent 20.3% 79.7%,rgba(0,0,0,.8) 80% 80.7%,transparent 81%),
+ repeating-linear-gradient(90deg,transparent 0 145px,rgba(0,0,0,.45) 146px 151px);
+ opacity:.7}
+#hallway{position:absolute;left:50%;top:50%;width:min(72vw,760px);height:min(62vh,520px);transform:translate(-50%,-50%);perspective:500px}
+.wall{position:absolute;inset:0;border-left:2px solid #272e30;border-right:2px solid #272e30;background:linear-gradient(90deg,#111718,#242a2a 50%,#111718);clip-path:polygon(0 0,100% 0,72% 100%,28% 100%);opacity:.8}
+.floor{position:absolute;bottom:0;left:0;width:100%;height:38%;background:repeating-linear-gradient(90deg,transparent 0 65px,rgba(0,0,0,.35) 66px 68px),linear-gradient(#151a1a,#050707);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%)}
+.door{position:absolute;left:50%;top:9%;width:20%;height:66%;transform:translateX(-50%);background:linear-gradient(90deg,#080b0c,#292321 48%,#080b0c);border:5px solid #0a0c0d;box-shadow:0 0 0 2px #37302c,0 0 25px #000}
+.door:after{content:"";position:absolute;right:12%;top:52%;width:7px;height:7px;border-radius:50%;background:#a88a54;box-shadow:0 0 8px #d8b76a}
+#lightCone{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 27% 38% at 50% 53%,rgba(220,218,184,.22),rgba(170,180,170,.07) 45%,transparent 78%);mix-blend-mode:screen;transition:opacity .15s}
+#vignette{position:absolute;inset:-2%;pointer-events:none;background:radial-gradient(ellipse at center,transparent 20%,rgba(0,0,0,.72) 76%,#000 110%)}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+#hud{position:absolute;z-index:5;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.hudbox{background:var(--panel);border:1px solid #333a3b;padding:9px 13px;min-width:145px;backdrop-filter:blur(4px);font-family:Arial,sans-serif;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.bar{height:5px;background:#242829;margin-top:6px}.bar span{display:block;height:100%;background:#c6b86c;transition:width .2s}
+#objective{position:absolute;z-index:5;top:100px;left:50%;transform:translateX(-50%);text-align:center;color:#c5c5bd;font-size:.9rem;letter-spacing:.12em;text-shadow:0 2px 8px #000}
+#message{position:absolute;z-index:7;left:50%;bottom:105px;transform:translateX(-50%);width:min(90%,540px);text-align:center;color:#eee;font-size:1rem;text-shadow:0 2px 6px #000;min-height:28px}
+#interact{position:absolute;z-index:7;left:50%;bottom:60px;transform:translateX(-50%);display:none}
+#monster{position:absolute;z-index:3;left:50%;top:36%;width:100px;height:220px;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:opacity .25s,transform .5s;filter:drop-shadow(0 0 18px #000)}
+#monster .head{position:absolute;top:0;left:28px;width:45px;height:56px;background:#030405;border-radius:45% 45% 38% 38%}
+#monster .eyes{position:absolute;top:23px;left:37px;width:8px;height:4px;background:#d8d2bd;box-shadow:24px 0 #d8d2bd,0 0 10px #fff,24px 0 10px #fff}
+#monster .body{position:absolute;top:50px;left:15px;width:72px;height:145px;background:linear-gradient(90deg,#020303,#111516,#020303);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+#monster .arm{position:absolute;top:65px;width:18px;height:130px;background:#080a0b;transform-origin:top;border-radius:10px}
+#monster .arm.a{left:13px;transform:rotate(12deg)}#monster .arm.b{right:10px;transform:rotate(-15deg)}
+#overlay{position:absolute;z-index:20;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse,#11191b 0,#020304 70%);padding:20px}
+.panel{width:min(92vw,560px);background:rgba(3,5,6,.88);border:1px solid #41494a;padding:clamp(22px,5vw,42px);text-align:center;box-shadow:0 0 70px #000}
+h1{font-size:clamp(2.3rem,8vw,4.8rem);letter-spacing:.13em;color:#ddd;text-shadow:0 0 18px #7c171c;margin:0 0 6px}
+.subtitle{color:#a9a9a2;letter-spacing:.28em;font: .75rem Arial,sans-serif}
+.story{color:#c4c5c1;line-height:1.7;margin:24px 0}
+.btn-blood{background:#721820;border:1px solid #b13a42;color:#fff;letter-spacing:.14em;border-radius:0;padding:11px 28px}
+.btn-blood:hover{background:#a5222d;color:#fff}
+#flash{position:absolute;z-index:30;inset:0;background:#eee;opacity:0;pointer-events:none}
+#scareFace{position:absolute;z-index:31;inset:0;display:none;align-items:center;justify-content:center;background:#080000}
+#scareFace .face{width:min(75vw,420px);height:min(75vw,420px);border-radius:48%;background:radial-gradient(ellipse at 35% 38%,#eee 0 3%,#080808 4% 13%,transparent 14%),radial-gradient(ellipse at 65% 38%,#eee 0 3%,#080808 4% 13%,transparent 14%),radial-gradient(ellipse at 50% 76%,#020202 0 17%,transparent 18%),radial-gradient(ellipse,#777 0,#171717 58%,#000 70%);filter:contrast(1.7);box-shadow:0 0 100px #b00000}
+#mobileControls{position:absolute;z-index:8;bottom:15px;left:15px;right:15px;display:none;justify-content:space-between;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,42px);gap:4px;pointer-events:auto}
+.pad button,.actionpad button{background:#111b;color:#ddd;border:1px solid #596060;border-radius:4px;width:42px;height:42px}
+.actionpad{display:flex;align-items:end;gap:7px;pointer-events:auto}
+@media(max-width:700px){
+ body{overflow:hidden;touch-action:pan-x pan-y}
+ #game{height:100dvh;min-height:0;touch-action:none}
+ #mobileControls{display:flex;bottom:max(14px,env(safe-area-inset-bottom));left:12px;right:12px;align-items:end}
+ .pad{grid-template-columns:repeat(3,52px);gap:5px}
+ .pad button,.actionpad button{width:52px;height:52px;font-size:1.05rem;touch-action:none;user-select:none;-webkit-user-select:none}
+ .actionpad{gap:8px}
+ .hudbox{min-width:112px;padding:7px 9px;font-size:.66rem}
+ #objective{top:91px;font-size:.7rem;width:90%;line-height:1.5}
+ #message{bottom:132px;font-size:.88rem;width:90%}
+ #interact{bottom:190px}
+ #hallway{width:95vw;height:55vh}
+}
+@media(max-height:620px) and (max-width:900px){
+ #mobileControls{bottom:7px}
+ .pad{grid-template-columns:repeat(3,44px)}
+ .pad button,.actionpad button{width:44px;height:44px}
+ #message{bottom:105px}
+ #interact{bottom:155px}
+}
+</style>
+</head>
+<body>
+<div id="game">
+ <div id="scene"><div id="hallway"><div class="wall"></div><div class="door"></div><div class="floor"></div></div></div>
+ <div id="monster"><div class="head"></div><div class="eyes"></div><div class="body"></div><div class="arm a"></div><div class="arm b"></div></div>
+ <div id="lightCone"></div><div id="vignette"></div><div id="grain"></div>
+ <div id="hud">
+  <div class="hudbox">Flashlight <span id="batteryText" class="float-end">100%</span><div class="bar"><span id="batteryBar" style="width:100%"></span></div></div>
+  <div class="hudbox text-end">Found <span id="keys">0</span> / 3<br><small style="color:#888">The locked exit</small></div>
+ </div>
+ <div id="objective">FIND THE THREE KEYS. DON'T LET IT GET CLOSE.</div>
+ <div id="message">The hallway is quiet. Too quiet.</div>
+ <button id="interact" class="btn btn-sm btn-outline-light">E — INTERACT</button>
+ <div id="mobileControls">
+  <div class="pad">
+   <span></span><button data-move="forward">▲</button><span></span>
+   <button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button>
+  </div>
+  <div class="actionpad"><button id="mobileFlash">☼</button><button id="mobileUse">USE</button></div>
+ </div>
+ <div id="flash"></div><div id="scareFace"><div class="face"></div></div>
+ <div id="overlay">
+  <div class="panel">
+   <div class="subtitle">A FIRST-PERSON NIGHTMARE</div>
+   <h1>THE LAST<br>LIGHT</h1>
+   <p class="story">You woke up in the basement of an abandoned hospital. The exit is locked. Three keys are scattered through the darkness.<br><br><strong>Something else woke up with you.</strong></p>
+   <p class="small text-secondary mb-4">WASD / ARROW KEYS to move · E to interact · F to toggle flashlight<br>Mobile: HOLD the arrow buttons to walk · USE to interact · ☼ for flashlight</p>
+   <button id="start" class="btn btn-blood">ENTER THE DARK</button>
+  </div>
+ </div>
+</div>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const overlay=$('overlay'), monster=$('monster'), message=$('message'), interact=$('interact');
+ let running=false,battery=100,keys=0,position=0,flashOn=true,monsterDistance=100,scareTimer=0,last=0,nearby=null;
+ const items=[
+  {name:'Rusted key',at:18,got:false,desc:'A rusted key. It feels strangely warm.'},
+  {name:'Ward key',at:48,got:false,desc:'A small brass key. Somewhere, metal scrapes against the floor.'},
+  {name:'Exit key',at:78,got:false,desc:'The final key. Behind you, something breathes.'}
+ ];
+ function say(t){message.textContent=t}
+ function updateHud(){$('batteryText').textContent=Math.ceil(battery)+'%';$('batteryBar').style.width=battery+'%';$('keys').textContent=keys;$('lightCone').style.opacity=flashOn&&battery>0?1:.08}
+ function start(){overlay.style.display='none';running=true;last=performance.now();say('Find the keys. Keep moving.');requestAnimationFrame(loop)}
+ function toggleFlash(){if(battery>0){flashOn=!flashOn;updateHud();say(flashOn?'The beam cuts through the dark.':'You switch off the flashlight.')}} 
+ function use(){if(!running)return;if(nearby==='key'){let item=items.find(i=>!i.got&&Math.abs(i.at-position)<8);if(item){item.got=true;keys++;say(item.desc);nearby=null;interact.style.display='none';updateHud();return}}
+ if(nearby==='exit'){if(keys===3){win()}else say('The exit is chained shut. You need '+(3-keys)+' more key'+(keys===2?'':'s')+'.');return}
+ say('Nothing within reach.')}
+ function win(){running=false;overlay.style.display='flex';overlay.querySelector('.panel').innerHTML='<div class="subtitle">YOU MADE IT OUT</div><h1>ESCAPED</h1><p class="story">Cold air. Rain. The sound of your own breathing.<br><br>Then, from somewhere deep below, three slow knocks.</p><button class="btn btn-blood" onclick="location.reload()">PLAY AGAIN</button>'}
+ function lose(){running=false;$('scareFace').style.display='flex';$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,80);setTimeout(()=>{ $('scareFace').style.display='none';overlay.style.display='flex';overlay.querySelector('.panel').innerHTML='<div class="subtitle">IT FOUND YOU</div><h1>YOU DIED</h1><p class="story">The last thing you hear is the flashlight hitting the floor.</p><button class="btn btn-blood" onclick="location.reload()">TRY AGAIN</button>'},850)}
+ function move(dir){if(!running)return;const step=dir==='forward'?2.4:dir==='back'?-1.6:0;if(step){position=Math.max(0,Math.min(100,position+step));}else position=Math.max(0,Math.min(100,position+(dir==='right'?1.2:-1.2)));checkNearby()}
+ function checkNearby(){nearby=null;let item=items.find(i=>!i.got&&Math.abs(i.at-position)<7);if(item){nearby='key';interact.style.display='block';interact.textContent='E — PICK UP KEY'}else if(position>94){nearby='exit';interact.style.display='block';interact.textContent='E — OPEN EXIT'}else interact.style.display='none'}
+ function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.05);last=now;
+  if(flashOn&&battery>0){battery-=dt*1.15;if(battery<=0){battery=0;flashOn=false;say('The flashlight dies. You hear it moving faster.')} }
+  monsterDistance-=dt*(flashOn?1.15:2.0);if(monsterDistance<0)monsterDistance=0;
+  let visible=monsterDistance<52;monster.style.opacity=visible?Math.min(.88,(52-monsterDistance)/22):0;monster.style.transform=`translate(-50%,-50%) scale(${Math.max(.6,1.8-monsterDistance/55)})`;
+  if(monsterDistance<35&&Math.random()<dt*.7)say('Something is standing in the hallway.');
+  if(monsterDistance<5){lose();return}
+  if(Math.random()<dt*.025&&monsterDistance>30)say('A distant metal door slams shut.');
+  updateHud();requestAnimationFrame(loop)
+ }
+ document.addEventListener('keydown',e=>{if(!running)return;let k=e.key.toLowerCase();if(['w','arrowup'].includes(k))move('forward');if(['s','arrowdown'].includes(k))move('back');if(['a','arrowleft'].includes(k))move('left');if(['d','arrowright'].includes(k))move('right');if(k==='e')use();if(k==='f')toggleFlash()});
+ // Hold a direction to keep walking; this works with touchscreens and mouse.
+ let holdTimer=null, holdDirection=null;
+ function stopMove(){if(holdTimer){clearInterval(holdTimer);holdTimer=null}holdDirection=null}
+ document.querySelectorAll('[data-move]').forEach(b=>{
+  const begin=e=>{
+   e.preventDefault();stopMove();holdDirection=b.dataset.move;move(holdDirection);
+   holdTimer=setInterval(()=>{if(running&&holdDirection)move(holdDirection)},180);
+  };
+  b.addEventListener('pointerdown',begin);
+  ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,stopMove));
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMove()});
+ // Prevent the browser from interpreting game touches as double-taps or page gestures.
+ document.addEventListener('contextmenu',e=>e.preventDefault());
+ document.addEventListener('touchmove',e=>{if(running)e.preventDefault()},{passive:false});
+ $('start').addEventListener('click',start);interact.addEventListener('click',use);$('mobileUse').addEventListener('click',use);$('mobileFlash').addEventListener('click',toggleFlash);
+ // Tapping the scene also advances a little, making the game playable on touch screens.
+ $('scene').addEventListener('click',e=>{
+  if(!running||e.target.closest('button'))return;
+  move('forward');
+ });
+ updateHud();
+})();
+</script>
+</body>
+</html>
